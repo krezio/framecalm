@@ -58,7 +58,8 @@ public static class Translate
         switch (fe)
         {
             case TextBlock tb:
-                if (!Literal(tb, TextBlock.TextProperty)) foreach (var i in tb.Inlines) Inline(i);
+                // Translating a Run changes the inline collection, so walk a copy (issue #1).
+                if (!Literal(tb, TextBlock.TextProperty)) foreach (var i in tb.Inlines.ToList()) Inline(i);
                 break;
             case HeaderedContentControl h:
                 Literal(h, HeaderedContentControl.HeaderProperty);
@@ -78,7 +79,7 @@ public static class Translate
         switch (i)
         {
             case Run r: Literal(r, Run.TextProperty); break;
-            case Span s: foreach (var c in s.Inlines) Inline(c); break;
+            case Span s: foreach (var c in s.Inlines.ToList()) Inline(c); break;
         }
     }
 
