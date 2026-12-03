@@ -12,6 +12,7 @@
 <p align="center">
   <a href="https://github.com/krezio/framecalm/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/krezio/framecalm?label=download&amp;color=FFB224&amp;labelColor=0E0B2E"></a>
   <img alt="Windows 10 &amp; 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-F3F2FF?labelColor=0E0B2E">
+  <a href="https://github.com/krezio/framecalm/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/krezio/framecalm/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-F3F2FF?labelColor=0E0B2E"></a>
   <a href="https://framecalm.krezio.xyz"><img alt="Website" src="https://img.shields.io/badge/site-framecalm.krezio.xyz-FFB224?labelColor=0E0B2E"></a>
 </p>
