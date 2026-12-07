@@ -92,34 +92,25 @@ public static class Updater
 
     public static async Task<string> DownloadAsync(UpdateCheck.Result r, IProgress<double> progress)
     {
-        var file = Path.Combine(Path.GetTempPath(), $"Framecalm-Setup-{r.Latest}.exe");
+        // a fresh folder with a random name: nothing else can have placed or swapped a file there
+        var dir = Path.Combine(Path.GetTempPath(), "Framecalm-update-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var file = Path.Combine(dir, "Framecalm-Setup.exe");
         using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd("Framecalm-updater");
         using var resp = await http.GetAsync(r.Url, HttpCompletionOption.ResponseHeadersRead);
         resp.EnsureSuccessStatusCode();
-        var total = resp.Content.Headers.ContentLength ?? r.Size;
-        using (var src = await resp.Content.ReadAsStreamAsync())
-        using (var dst = File.Create(file))
+        var size = r.Size > 0 ? r.Size : resp.Content.Headers.ContentLength ?? 0;
+        await using var src = await resp.Content.ReadAsStreamAsync();
+        try
         {
-            var buf = new byte[81920];
-            long done = 0;
-            int n;
-            while ((n = await src.ReadAsync(buf)) > 0)
-            {
-                await dst.WriteAsync(buf.AsMemory(0, n));
-                done += n;
-                if (total > 0) progress.Report((double)done / total);
-            }
+            // checked while it downloads: a Windows program ("MZ"), the exact size, and GitHub's SHA-256 when published
+            await VerifiedCopy.CopyAsync(src, file, size, maxSize: 512L << 20, r.Sha256, "MZ"u8.ToArray(), progress);
         }
-
-        // checked before anything runs: a Windows program, the expected size, and GitHub's SHA-256 when it publishes one
-        var bytes = await File.ReadAllBytesAsync(file);
-        if (bytes.Length < 1_000_000 || bytes[0] != (byte)'M' || bytes[1] != (byte)'Z') { File.Delete(file); throw new InvalidDataException("The download isn't a valid installer."); }
-        if (r.Size > 0 && bytes.Length != r.Size) { File.Delete(file); throw new InvalidDataException("The download is incomplete."); }
-        if (r.Sha256 is { } want)
+        catch
         {
-            var got = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
-            if (!got.Equals(want, StringComparison.OrdinalIgnoreCase)) { File.Delete(file); throw new InvalidDataException("The download doesn't match the published checksum."); }
+            try { Directory.Delete(dir, recursive: true); } catch { }
+            throw;
         }
         return file;
     }
